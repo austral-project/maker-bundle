@@ -86,6 +86,7 @@ final class MakeEntityTest extends TestCase
 
     $master = $this->read('Entity/BlogPost.php');
     self::assertStringContainsString('#[Translate(relationClass: BlogPostTranslate::class)]', $master);
+    self::assertStringContainsString('return BlogPostTranslate::class;', $master);
     self::assertStringContainsString('#[DomainFilter(autoDomainId: true, forAllDomainEnabled: true)]', $master);
     self::assertStringContainsString("#[UrlParameterObject(methodGenerateLastPath: 'stringToLastPath')]", $master);
     self::assertStringContainsString("#[ORM\\OneToMany(targetEntity: BlogPostTranslate::class, mappedBy: 'master'", $master);

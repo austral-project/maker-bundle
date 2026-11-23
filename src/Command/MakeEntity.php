@@ -377,6 +377,13 @@ class MakeEntity extends Command
     $this->addTranslateByLanguage($translate);
     return $translate;
   }';
+      $getterSetter[] = '/**
+   * @return class-string<'.$translateName.'>
+   */
+  public function getTranslateClassname(): string
+  {
+    return '.$translateName.'::class;
+  }';
     }
     elseif ($isTranslate)
     {

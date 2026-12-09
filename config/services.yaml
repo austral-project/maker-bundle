@@ -1,0 +1,57 @@
+services:
+
+  ##### Capabilities of austral:make:entity, kept by the registry when their bundle is installed. The priority
+  ##### gives the order of the questions and of their application: a required capability first (file before
+  ##### cropper), "translate" before "cropper" (which changes the trait of a translated entity).
+  Austral\MakerBundle\Capability\TimestampableCapability:
+    tags:
+      - { name: austral_maker.capability, priority: 500 }
+
+  Austral\MakerBundle\Capability\TranslateCapability:
+    tags:
+      - { name: austral_maker.capability, priority: 400 }
+
+  Austral\MakerBundle\Capability\FileCapability:
+    tags:
+      - { name: austral_maker.capability, priority: 300 }
+
+  Austral\MakerBundle\Capability\CropperCapability:
+    tags:
+      - { name: austral_maker.capability, priority: 200 }
+
+  Austral\MakerBundle\Capability\DomainCapability:
+    tags:
+      - { name: austral_maker.capability, priority: 100 }
+
+  Austral\MakerBundle\Capability\CapabilityRegistry:
+    arguments:
+      $capabilities: !tagged_iterator austral_maker.capability
+
+  ##### Builders of the generated classes
+  Austral\MakerBundle\Entity\EntityContextFactory:
+    arguments:
+      $capabilities: '@Austral\MakerBundle\Capability\CapabilityRegistry'
+
+  Austral\MakerBundle\Admin\AdminFieldMapper: ~
+
+  Austral\MakerBundle\Admin\AdminBlueprintFactory:
+    arguments:
+      $mapper: '@Austral\MakerBundle\Admin\AdminFieldMapper'
+
+  Austral\MakerBundle\Admin\AdminTranslations: ~
+
+  ##### Makers of symfony/maker-bundle (commands austral:make:entity and austral:make:admin)
+  Austral\MakerBundle\Maker\MakeEntity:
+    arguments:
+      $capabilities:   '@Austral\MakerBundle\Capability\CapabilityRegistry'
+      $contextFactory: '@Austral\MakerBundle\Entity\EntityContextFactory'
+    tags:
+      - { name: maker.command }
+
+  Austral\MakerBundle\Maker\MakeAdmin:
+    arguments:
+      $blueprintFactory: '@Austral\MakerBundle\Admin\AdminBlueprintFactory'
+      $translations:     '@Austral\MakerBundle\Admin\AdminTranslations'
+      $doctrine:         '@?doctrine'
+    tags:
+      - { name: maker.command }

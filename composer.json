@@ -1,7 +1,7 @@
 {
     "name": "austral/maker-bundle",
     "type": "symfony-bundle",
-    "description": "Code generators for Austral: entities, admin modules and project skeleton files. Development only.",
+    "description": "Code generators of Austral, built on symfony/maker-bundle: entities (austral:make:entity) and admin modules (austral:make:admin). Development only.",
     "keywords": ["austral", "symfony", "bundle", "maker", "generator", "code-generator", "dev"],
     "homepage": "https://austral.dev",
     "license": "MIT",
@@ -23,17 +23,17 @@
         "security": "https://github.com/austral-project/.github/blob/master/SECURITY.md"
     },
     "require": {
-        "php": ">=8.4",
+        "php": ">=8.4 <9.0",
         "austral/contracts": "^4.0",
-        "austral/tools-bundle": "^4.0",
-        "symfony/filesystem": "^7.4",
-        "symfony/string": "^7.4",
-        "symfony/yaml": "^7.4",
+        "doctrine/persistence": "^3.3 || ^4.0",
         "symfony/config": "^7.4",
         "symfony/console": "^7.4",
         "symfony/dependency-injection": "^7.4",
         "symfony/http-kernel": "^7.4",
-        "symfony/maker-bundle": "^1.66"
+        "symfony/maker-bundle": "^1.66",
+        "symfony/process": "^7.4",
+        "symfony/string": "^7.4",
+        "symfony/yaml": "^7.4"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.64",
@@ -43,8 +43,11 @@
         "symfony/framework-bundle": "^7.4"
     },
     "suggest": {
-        "austral/entity-bundle": "To generate Austral entities",
-        "austral/admin-bundle": "To generate admin modules"
+        "austral/entity-bundle": "Required by the generated entities, entity managers and repositories (austral:make:entity)",
+        "austral/entity-translate-bundle": "To generate translated entities (capability translate)",
+        "austral/entity-file-bundle": "To generate entities with files and cropped images (capabilities file and cropper)",
+        "austral/domain-bundle": "To generate entities filtered by domain (capability domain)",
+        "austral/admin-bundle": "To generate admin modules (austral:make:admin), with austral/list-bundle, austral/filter-bundle and austral/form-bundle"
     },
     "autoload": {
         "psr-4": {

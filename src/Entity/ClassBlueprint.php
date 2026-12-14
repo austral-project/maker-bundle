@@ -125,7 +125,7 @@ final class ClassBlueprint
    */
   public function getNamespace(): string
   {
-    return self::namespaceOf(ltrim($this->className, '\\'));
+    return $this->namespaceOf(ltrim($this->className, '\\'));
   }
 
   /**
@@ -217,7 +217,7 @@ final class ClassBlueprint
     }
 
     $shortName = Str::getShortClassName($class);
-    if (null === $alias && self::namespaceOf($class) === $this->getNamespace() && !isset($this->names[strtolower($shortName)]))
+    if (null === $alias && $this->namespaceOf($class) === $this->getNamespace() && !isset($this->names[strtolower($shortName)]))
     {
       $this->names[strtolower($shortName)] = $class;
 
@@ -560,7 +560,7 @@ final class ClassBlueprint
    *
    * @return string The namespace of the class, empty for a class without namespace
    */
-  private static function namespaceOf(string $class): string
+  private function namespaceOf(string $class): string
   {
     return str_contains($class, '\\') ? Str::getNamespace($class) : '';
   }

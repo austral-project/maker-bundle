@@ -71,7 +71,7 @@ final class AdminTranslations
     {
       // YamlSourceManipulator indents a new root key by 4 spaces: the key is added at the end, with the indentation of
       // the file
-      return rtrim($contents, "\n")."\n".$this->dump($key, $singular, $plural, self::detectIndentation($contents));
+      return rtrim($contents, "\n")."\n".$this->dump($key, $singular, $plural, $this->detectIndentation($contents));
     }
     $pages = $data['pages'] ?? [];
     $names = \is_array($pages) ? ($pages['names'] ?? []) : null;
@@ -127,7 +127,7 @@ final class AdminTranslations
    *
    * @return int Number of spaces of the first indented line, 2 when no line is indented
    */
-  private static function detectIndentation(string $contents): int
+  private function detectIndentation(string $contents): int
   {
     if (1 === preg_match('/^( +)[^\s#]/m', $contents, $matches))
     {

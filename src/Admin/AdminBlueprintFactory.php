@@ -62,13 +62,13 @@ final class AdminBlueprintFactory
    */
   public function create(ClassMetadata $metadata, ?ClassMetadata $translateMetadata, string $adminClass, string $entityManagerClass, ?string $key = null, ?string $parent = null): AdminBlueprint
   {
-    $code = self::collectCode($this->collectFields($metadata, $translateMetadata), $metadata->hasField('updated'), $entityManagerClass);
+    $code = $this->collectCode($this->collectFields($metadata, $translateMetadata), $metadata->hasField('updated'), $entityManagerClass);
     $parent = null !== $parent && '' !== trim($parent, '/') ? trim($parent, '/') : null;
     $moduleKey = $key ?? self::moduleKey($adminClass);
 
     return new AdminBlueprint(
       Str::getShortClassName($metadata->getName()),
-      self::moduleAttribute($entityManagerClass, $key, $parent),
+      $this->moduleAttribute($entityManagerClass, $key, $parent),
       self::translationKey(null !== $parent ? "{$parent}/{$moduleKey}" : $moduleKey),
       $code['uses'],
       $code['columns'],
@@ -133,7 +133,7 @@ final class AdminBlueprintFactory
         {
           continue;
         }
-        $field = $this->mapper->mapField($name, $classMetadata->getTypeOfField($name), $translated, self::isUpload($classMetadata, $name));
+        $field = $this->mapper->mapField($name, $classMetadata->getTypeOfField($name), $translated, $this->isUpload($classMetadata, $name));
         if (null !== $field)
         {
           $fields[$name] = $field;
@@ -167,7 +167,7 @@ final class AdminBlueprintFactory
    *
    * @return array{uses: list<string>, columns: list<string>, filters: list<string>, searchProperties: list<string>, formFields: list<string>}
    */
-  private static function collectCode(array $fields, bool $updated, string $entityManagerClass): array
+  private function collectCode(array $fields, bool $updated, string $entityManagerClass): array
   {
     $uses = [self::ADMIN, self::AS_ADMIN_MODULE, self::LIST_EVENT, self::FILTER_EVENT, self::FORM_EVENT, ltrim($entityManagerClass, '\\')];
     $columns = [];
@@ -222,7 +222,7 @@ final class AdminBlueprintFactory
    *
    * @return string Code of the attribute AsAdminModule
    */
-  private static function moduleAttribute(string $entityManagerClass, ?string $key, ?string $parent): string
+  private function moduleAttribute(string $entityManagerClass, ?string $key, ?string $parent): string
   {
     $arguments = [];
     if (null !== $key)
@@ -246,7 +246,7 @@ final class AdminBlueprintFactory
    *
    * @return bool The property has an upload attribute of entity-file-bundle
    */
-  private static function isUpload(ClassMetadata $metadata, string $name): bool
+  private function isUpload(ClassMetadata $metadata, string $name): bool
   {
     $class = $metadata->getReflectionClass();
     if (!$class->hasProperty($name))

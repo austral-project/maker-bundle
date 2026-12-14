@@ -104,14 +104,14 @@ final class DomainCapability implements CapabilityInterface
     $master->addClassAttribute(\sprintf(
       '#[%s(autoDomainId: %s, forAllDomainEnabled: %s, autoAttachement: %s)]',
       $attribute,
-      self::export($context->getOption(self::OPTION_AUTO_DOMAIN_ID, true)),
-      self::export($context->getOption(self::OPTION_FOR_ALL_DOMAINS)),
-      self::export($context->getOption(self::OPTION_AUTO_ATTACHEMENT, true)),
+      $this->export($context->getOption(self::OPTION_AUTO_DOMAIN_ID, true)),
+      $this->export($context->getOption(self::OPTION_FOR_ALL_DOMAINS)),
+      $this->export($context->getOption(self::OPTION_AUTO_ATTACHEMENT, true)),
     ))
       ->addInterface(FilterByDomainInterface::class)
       ->addTrait(self::TRAIT);
 
-    if (!self::hasSeveralDomains($context))
+    if (!$this->hasSeveralDomains($context))
     {
       return;
     }
@@ -165,7 +165,7 @@ final class DomainCapability implements CapabilityInterface
    *
    * @return bool The entity belongs to several domains: neither autoDomainId nor forAllDomainEnabled
    */
-  private static function hasSeveralDomains(EntityContext $context): bool
+  private function hasSeveralDomains(EntityContext $context): bool
   {
     return !$context->getOption(self::OPTION_AUTO_DOMAIN_ID, true) && !$context->getOption(self::OPTION_FOR_ALL_DOMAINS);
   }
@@ -177,7 +177,7 @@ final class DomainCapability implements CapabilityInterface
    *
    * @return string The value in PHP code
    */
-  private static function export(bool $value): string
+  private function export(bool $value): string
   {
     return $value ? 'true' : 'false';
   }

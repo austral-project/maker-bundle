@@ -71,7 +71,7 @@ final readonly class AdminBlueprint
       return "    // Add the columns of the list: \$event->getMapper()->add(new ValueColumn('name'));";
     }
 
-    return self::chain('$event->getMapper()', $this->columns);
+    return $this->chain('$event->getMapper()', $this->columns);
   }
 
   /**
@@ -91,7 +91,7 @@ final readonly class AdminBlueprint
       return "    // Add the filters: \$event->getMapper()->filter()->add(new SearchFilter('search', ['properties' => ['name']]));";
     }
 
-    return self::chain('$event->getMapper()->filter()', $filters);
+    return $this->chain('$event->getMapper()->filter()', $filters);
   }
 
   /**
@@ -106,7 +106,7 @@ final readonly class AdminBlueprint
       return "    // Add the fields of the form: \$event->getMapper()->addFieldset('generalInformation', 'fieldset.generalInformation')->add(TextField::create('name'));";
     }
 
-    return self::chain("\$event->getMapper()->addFieldset('generalInformation', 'fieldset.generalInformation')", $this->formFields);
+    return $this->chain("\$event->getMapper()->addFieldset('generalInformation', 'fieldset.generalInformation')", $this->formFields);
   }
 
   /**
@@ -117,7 +117,7 @@ final readonly class AdminBlueprint
    *
    * @return string
    */
-  private static function chain(string $start, array $items): string
+  private function chain(string $start, array $items): string
   {
     $lines = ["    {$start}"];
     foreach ($items as $item)

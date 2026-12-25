@@ -236,6 +236,10 @@ final class AdminBlueprintFactoryTest extends TestCase
   {
     $metadata = $this->createStub(ClassMetadata::class);
     $metadata->method('getName')->willReturn('App\Entity\Admin');
+    // Without native return types (doctrine/persistence 3), a stub returns null
+    $metadata->method('getFieldNames')->willReturn([]);
+    $metadata->method('getAssociationNames')->willReturn([]);
+    $metadata->method('hasField')->willReturn(false);
 
     $blueprint = self::factory()->create($metadata, null, 'App\Admin\AdminAdmin', 'App\EntityManager\AdminEntityManager');
 

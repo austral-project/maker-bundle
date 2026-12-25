@@ -45,7 +45,11 @@ final class AdminFieldMapperTest extends TestCase
     {
       yield $type => [$type, "new ValueColumn('name')", null, false, "NumberField::create('name')", [AdminFieldMapper::VALUE_COLUMN, AdminFieldMapper::NUMBER_FIELD]];
     }
-    foreach (['date', 'date_immutable', 'datetime', 'datetime_immutable', 'datetimetz', 'datetimetz_immutable'] as $type)
+    foreach (['datetime', 'datetime_immutable', 'datetimetz', 'datetimetz_immutable'] as $type)
+    {
+      yield $type => [$type, "new DateColumn('name', ['date_format' => 'd/m/Y H:i'])", null, false, "SymfonyField::create('name', DateTimeType::class, ['form_options' => ['widget' => 'single_text']])", [AdminFieldMapper::DATE_COLUMN, AdminFieldMapper::SYMFONY_FIELD, AdminFieldMapper::DATE_TIME_TYPE]];
+    }
+    foreach (['date', 'date_immutable'] as $type)
     {
       yield $type => [$type, "new DateColumn('name', ['date_format' => 'd/m/Y'])", null, false, "DateField::create('name')", [AdminFieldMapper::DATE_COLUMN, AdminFieldMapper::DATE_FIELD]];
     }
@@ -111,6 +115,34 @@ final class AdminFieldMapperTest extends TestCase
     $field = new AdminFieldMapper()->mapField('image', 'string', upload: true);
 
     self::assertEquals(new AdminField('image', formField: "UploadField::create('image')", uses: [AdminFieldMapper::UPLOAD_FIELD]), $field);
+  }
+
+  /**
+   * testAnEnumerationIsAChoice
+   *
+   * @return void
+   */
+  public function testAnEnumerationIsAChoice(): void
+  {
+    $mapper = new AdminFieldMapper();
+    $expected = new AdminField(
+      'level',
+      column: "new ValueColumn('level')",
+      filter: "new EnumFilter('level', ['enum' => Level::class])",
+      formField: "SelectField::create('level', [], ['enum' => Level::class])",
+      uses: [AdminFieldMapper::VALUE_COLUMN, AdminFieldMapper::ENUM_FILTER, AdminFieldMapper::SELECT_FIELD, 'App\Entity\Level'],
+    );
+    foreach (['string', 'integer', 'text', 'enum'] as $type)
+    {
+      self::assertEquals($expected, $mapper->mapField('level', $type, enumClass: 'App\Entity\Level'), $type);
+    }
+
+    $translated = $mapper->mapField('level', 'string', translated: true, enumClass: 'App\Entity\Level');
+    self::assertNotNull($translated);
+    self::assertNull($translated->filter);
+    self::assertSame([AdminFieldMapper::VALUE_COLUMN, AdminFieldMapper::SELECT_FIELD, 'App\Entity\Level'], $translated->uses);
+
+    self::assertNull($mapper->mapField('levels', 'json', enumClass: 'App\Entity\Level'), 'Several cases in one column.');
   }
 
   /**

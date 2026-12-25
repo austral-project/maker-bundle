@@ -20,9 +20,11 @@ use Austral\MakerBundle\Admin\AdminFieldMapper;
 use Austral\MakerBundle\Tests\Fixtures\App\Entity\Article;
 use Austral\MakerBundle\Tests\Fixtures\App\Entity\ArticleTranslate;
 use Austral\MakerBundle\Tests\Fixtures\App\Entity\Category;
+use Austral\MakerBundle\Tests\Fixtures\App\Entity\Level;
 use Austral\MakerBundle\Tests\Fixtures\App\Entity\Post;
 use Austral\MakerBundle\Tests\Fixtures\FakeClassMetadata;
 use Austral\MakerBundle\Tests\Fixtures\MakerKit;
+use Doctrine\Persistence\Mapping\ClassMetadata;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -81,13 +83,13 @@ final class AdminBlueprintFactoryTest extends TestCase
     $blueprint = self::factory()->create(self::postMetadata(), null, 'App\Admin\PostAdmin', 'App\EntityManager\PostEntityManager');
 
     self::assertSame('Post', $blueprint->entityName);
-    self::assertSame('#[AsAdminModule(entityManager: PostEntityManager::class)]', $blueprint->attribute);
+    self::assertSame('#[AsAdminModule(entityManager: PostEntityManager::class, entity: Post::class)]', $blueprint->attribute);
     self::assertSame('post', $blueprint->translationKey);
     self::assertSame([
       "new ValueColumn('title')",
       "new SwitchColumn('isPublished', \$event->toggle('isPublished'))",
       "new ValueColumn('price')",
-      "new DateColumn('publishedAt', ['date_format' => 'd/m/Y'])",
+      "new DateColumn('publishedAt', ['date_format' => 'd/m/Y H:i'])",
       "new ValueColumn('image')",
       "new ValueColumn('category')",
       "new DateColumn('updated', ['date_format' => 'd/m/Y'])",
@@ -99,7 +101,7 @@ final class AdminBlueprintFactoryTest extends TestCase
       "TextareaField::create('content')",
       "SwitchField::create('isPublished')",
       "NumberField::create('price')",
-      "DateField::create('publishedAt')",
+      "SymfonyField::create('publishedAt', DateTimeType::class, ['form_options' => ['widget' => 'single_text']])",
       "TimeField::create('startTime')",
       "TextField::create('image')",
       "UploadField::create('picture')",
@@ -128,10 +130,10 @@ final class AdminBlueprintFactoryTest extends TestCase
       use Austral\AdminBundle\Event\ListAdminEvent;
       use Austral\FilterBundle\Filter\BooleanFilter;
       use Austral\FilterBundle\Filter\SearchFilter;
-      use Austral\FormBundle\Field\DateField;
       use Austral\FormBundle\Field\EntityField;
       use Austral\FormBundle\Field\NumberField;
       use Austral\FormBundle\Field\SwitchField;
+      use Austral\FormBundle\Field\SymfonyField;
       use Austral\FormBundle\Field\TextareaField;
       use Austral\FormBundle\Field\TextField;
       use Austral\FormBundle\Field\TimeField;
@@ -140,6 +142,8 @@ final class AdminBlueprintFactoryTest extends TestCase
       use Austral\ListBundle\Column\SwitchColumn;
       use Austral\ListBundle\Column\ValueColumn;
       use Austral\MakerBundle\Tests\Fixtures\App\Entity\Category;
+      use Austral\MakerBundle\Tests\Fixtures\App\Entity\Post;
+      use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 
       /**
        * Post Admin.
@@ -147,7 +151,7 @@ final class AdminBlueprintFactoryTest extends TestCase
        * The admin module of the entity Post: its list, filters and form. The name of the module
        * is translated by pages.names.post.singular / .plural (translations/austral.*.yaml).
        */
-      #[AsAdminModule(entityManager: PostEntityManager::class)]
+      #[AsAdminModule(entityManager: PostEntityManager::class, entity: Post::class)]
       class PostAdmin extends Admin
       {
         /**
@@ -159,7 +163,7 @@ final class AdminBlueprintFactoryTest extends TestCase
             ->add(new ValueColumn('title'))
             ->add(new SwitchColumn('isPublished', $event->toggle('isPublished')))
             ->add(new ValueColumn('price'))
-            ->add(new DateColumn('publishedAt', ['date_format' => 'd/m/Y']))
+            ->add(new DateColumn('publishedAt', ['date_format' => 'd/m/Y H:i']))
             ->add(new ValueColumn('image'))
             ->add(new ValueColumn('category'))
             ->add(new DateColumn('updated', ['date_format' => 'd/m/Y']));
@@ -185,7 +189,7 @@ final class AdminBlueprintFactoryTest extends TestCase
             ->add(TextareaField::create('content'))
             ->add(SwitchField::create('isPublished'))
             ->add(NumberField::create('price'))
-            ->add(DateField::create('publishedAt'))
+            ->add(SymfonyField::create('publishedAt', DateTimeType::class, ['form_options' => ['widget' => 'single_text']]))
             ->add(TimeField::create('startTime'))
             ->add(TextField::create('image'))
             ->add(UploadField::create('picture'))
@@ -209,18 +213,50 @@ final class AdminBlueprintFactoryTest extends TestCase
     $metadata = new FakeClassMetadata(Post::class);
 
     $blueprint = $factory->create($metadata, null, 'App\Admin\BlogPostAdmin', '\App\EntityManager\PostEntityManager', null, '/catalog/');
-    self::assertSame("#[AsAdminModule(parent: 'catalog', entityManager: PostEntityManager::class)]", $blueprint->attribute);
+    self::assertSame("#[AsAdminModule(parent: 'catalog', entityManager: PostEntityManager::class, entity: Post::class)]", $blueprint->attribute);
     self::assertSame('catalogBlogPost', $blueprint->translationKey);
     self::assertContains('App\EntityManager\PostEntityManager', $blueprint->uses);
 
     $blueprint = $factory->create($metadata, null, 'App\Admin\BlogPostAdmin', 'App\EntityManager\PostEntityManager', 'news', 'catalog/blog');
-    self::assertSame("#[AsAdminModule(key: 'news', parent: 'catalog/blog', entityManager: PostEntityManager::class)]", $blueprint->attribute);
+    self::assertSame("#[AsAdminModule(key: 'news', parent: 'catalog/blog', entityManager: PostEntityManager::class, entity: Post::class)]", $blueprint->attribute);
     self::assertSame('catalogBlogNews', $blueprint->translationKey);
 
     // An empty parent is no parent
     $blueprint = $factory->create($metadata, null, 'App\Admin\BlogPostAdmin', 'App\EntityManager\PostEntityManager', null, '/');
-    self::assertSame('#[AsAdminModule(entityManager: PostEntityManager::class)]', $blueprint->attribute);
+    self::assertSame('#[AsAdminModule(entityManager: PostEntityManager::class, entity: Post::class)]', $blueprint->attribute);
     self::assertSame('blogPost', $blueprint->translationKey);
+  }
+
+  /**
+   * testAnEntityNamedAsAnImportedClass
+   *
+   * @return void
+   */
+  public function testAnEntityNamedAsAnImportedClass(): void
+  {
+    $metadata = $this->createStub(ClassMetadata::class);
+    $metadata->method('getName')->willReturn('App\Entity\Admin');
+
+    $blueprint = self::factory()->create($metadata, null, 'App\Admin\AdminAdmin', 'App\EntityManager\AdminEntityManager');
+
+    self::assertSame('#[AsAdminModule(entityManager: AdminEntityManager::class, entity: \App\Entity\Admin::class)]', $blueprint->attribute);
+    self::assertNotContains('App\Entity\Admin', $blueprint->uses, 'Admin is the class of admin-bundle.');
+  }
+
+  /**
+   * testAnEnumerationIsNotSearched
+   *
+   * @return void
+   */
+  public function testAnEnumerationIsNotSearched(): void
+  {
+    $metadata = new FakeClassMetadata(Post::class, ['id' => 'string', 'title' => 'string', 'level' => 'string']);
+    $blueprint = self::factory()->create($metadata, null, 'App\Admin\PostAdmin', 'App\EntityManager\PostEntityManager');
+
+    self::assertSame(['title'], $blueprint->searchProperties);
+    self::assertSame(["new EnumFilter('level', ['enum' => Level::class])"], $blueprint->filters);
+    self::assertSame("SelectField::create('level', [], ['enum' => Level::class])", $blueprint->formFields[1]);
+    self::assertContains(Level::class, $blueprint->getUses());
   }
 
   /**

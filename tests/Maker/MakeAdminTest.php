@@ -13,20 +13,24 @@ declare(strict_types=1);
 
 namespace Austral\MakerBundle\Tests\Maker;
 
+use Austral\AdminBundle\Module\ModuleRegistry;
 use Austral\MakerBundle\Admin\AdminBlueprintFactory;
 use Austral\MakerBundle\Admin\AdminFieldMapper;
 use Austral\MakerBundle\Admin\AdminTranslations;
+use Austral\MakerBundle\Bridge\Admin\ModuleChecker;
 use Austral\MakerBundle\Maker\MakeAdmin;
 use Austral\MakerBundle\Tests\Fixtures\App\Entity\Article;
 use Austral\MakerBundle\Tests\Fixtures\App\Entity\ArticleTranslate;
 use Austral\MakerBundle\Tests\Fixtures\App\Entity\Category;
 use Austral\MakerBundle\Tests\Fixtures\App\Entity\Post;
 use Austral\MakerBundle\Tests\Fixtures\App\Entity\Tag;
+use Austral\MakerBundle\Tests\Fixtures\AustralBundles;
 use Austral\MakerBundle\Tests\Fixtures\FakeClassMetadata;
 use Austral\MakerBundle\Tests\Fixtures\MakerKit;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\MakerBundle\DependencyBuilder;
 use Symfony\Bundle\MakerBundle\Exception\RuntimeCommandException;
@@ -168,7 +172,8 @@ final class MakeAdminTest extends TestCase
     MakerKit::assertValidPhp($code);
     self::assertStringContainsString('namespace Austral\MakerBundle\Tests\Fixtures\App\Admin;', $code);
     self::assertStringContainsString('use Austral\MakerBundle\Tests\Fixtures\App\EntityManager\PostEntityManager;', $code);
-    self::assertStringContainsString('#[AsAdminModule(entityManager: PostEntityManager::class)]', $code);
+    self::assertStringContainsString('use Austral\MakerBundle\Tests\Fixtures\App\Entity\Post;', $code);
+    self::assertStringContainsString('#[AsAdminModule(entityManager: PostEntityManager::class, entity: Post::class)]', $code);
     self::assertStringContainsString('class PostAdmin extends Admin', $code);
     self::assertStringContainsString("      ->add(new SearchFilter('search', ['properties' => ['title']]))", $code);
     self::assertStringContainsString("      ->add(UploadField::create('picture'))", $code);
@@ -194,7 +199,7 @@ final class MakeAdminTest extends TestCase
   {
     $this->generate(['entity' => 'Post', '--key' => 'news', '--parent' => 'catalog/blog']);
 
-    self::assertStringContainsString("#[AsAdminModule(key: 'news', parent: 'catalog/blog', entityManager: PostEntityManager::class)]", $this->kit->read('src/Admin/PostAdmin.php'));
+    self::assertStringContainsString("#[AsAdminModule(key: 'news', parent: 'catalog/blog', entityManager: PostEntityManager::class, entity: Post::class)]", $this->kit->read('src/Admin/PostAdmin.php'));
     self::assertStringContainsString("    catalogBlogNews:\n      singular: Post\n", $this->kit->read('translations/austral.en.yaml'));
   }
 
@@ -355,6 +360,47 @@ final class MakeAdminTest extends TestCase
   }
 
   /**
+   * modulesRefused
+   *
+   * @return iterable<string, array{array<string, string>, string}>
+   */
+  public static function modulesRefused(): iterable
+  {
+    yield 'key' => [['--key' => 'my news'], 'The key "my news" of the module'];
+    yield 'parent' => [['--parent' => 'shop'], 'The parent "shop" is not a module of the admin: change --parent. Modules: catalog, post.'];
+    yield 'default key' => [[], 'The admin has already a module "post": give another key with --key.'];
+  }
+
+  /**
+   * testAKeyOrAParentThatIsNotValidWritesNothing
+   * With such an attribute, the container is not compiled: every command of the console fails.
+   *
+   * @param array<string, string> $options
+   * @param string                $message
+   *
+   * @return void
+   */
+  #[DataProvider('modulesRefused')]
+  public function testAKeyOrAParentThatIsNotValidWritesNothing(array $options, string $message): void
+  {
+    AustralBundles::load();
+    $registry = new ModuleRegistry([
+      'catalog' => ['key' => 'catalog', 'path' => 'catalog', 'parent' => null],
+      'post' => ['key' => 'post', 'path' => 'post', 'parent' => null],
+    ]);
+    try
+    {
+      $this->generate(['entity' => 'Post'] + $options, self::maker($this->doctrine(), new ModuleChecker($registry)));
+      self::fail('The module is refused.');
+    }
+    catch (RuntimeCommandException $exception)
+    {
+      self::assertStringContainsString($message, $exception->getMessage());
+    }
+    self::assertSame([], $this->kit->files(), 'Nothing is generated.');
+  }
+
+  /**
    * generate
    * Runs MakeAdmin::generate() with the real Generator in the temporary project.
    *
@@ -406,12 +452,13 @@ final class MakeAdminTest extends TestCase
    * maker
    *
    * @param ManagerRegistry|null $doctrine
+   * @param ModuleChecker|null   $checker
    *
    * @return MakeAdmin
    */
-  private static function maker(?ManagerRegistry $doctrine = null): MakeAdmin
+  private static function maker(?ManagerRegistry $doctrine = null, ?ModuleChecker $checker = null): MakeAdmin
   {
-    return new MakeAdmin(new AdminBlueprintFactory(new AdminFieldMapper()), new AdminTranslations(), $doctrine);
+    return new MakeAdmin(new AdminBlueprintFactory(new AdminFieldMapper()), new AdminTranslations(), $checker ?? new ModuleChecker(), $doctrine);
   }
 
   /**

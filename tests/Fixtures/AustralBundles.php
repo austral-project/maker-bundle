@@ -32,6 +32,8 @@ final class AustralBundles
    * @var list<string>
    */
   public const array CLASSES = [
+    'Austral\AdminBundle\Module\ModuleDefinition',
+    'Austral\AdminBundle\Module\ModuleRegistry',
     'Austral\EntityBundle\Entity\Traits\EntityTimestampableTrait',
     'Austral\EntityTranslateBundle\Attribute\Translate',
     'Austral\EntityTranslateBundle\Entity\Traits\EntityTranslateMasterTrait',

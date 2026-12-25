@@ -18,7 +18,8 @@ use Austral\EntityFileBundle\Attribute\UploadParameters;
 
 /**
  * Post Entity: an entity of the fixture application, read by austral:make:admin (its metadata are written by the
- * test). The properties picture and attachment have the upload attributes of entity-file-bundle.
+ * test). The properties picture and attachment have the upload attributes of entity-file-bundle,
+ * level is an enumeration.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -45,4 +46,9 @@ final class Post
    */
   #[UploadParameters]
   public ?string $attachment = null;
+
+  /**
+   * @var Level|null
+   */
+  public ?Level $level = null;
 }

@@ -28,12 +28,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The generated classes start with `declare(strict_types=1)`.
 - Generated entities use PHP attributes (Doctrine and Austral) instead of annotations.
 - The generated entity manager gives the class of its entity to its constructor: the application autowires it, no YAML to change.
-- The Admin class is declared by the attribute `#[AsAdminModule(entityManager: ...)]` of admin-bundle: no module to declare in YAML.
+- The Admin class is declared by the attribute `#[AsAdminModule(entityManager: ..., entity: ...)]` of admin-bundle: no module to declare in YAML.
 - Resources at the root of the package: `config/services.yaml` and `templates/maker/*.tpl.php`. Services are declared explicitly, without autowiring nor autoconfiguration.
 - `AustralMakerExtension::getNamespace()` returns `https://austral.dev/schema/dic/austral_maker`.
 
 ### Fixed
 
+- `austral:make:admin`: a field of an enumeration (`enumType`) is a `SelectField` and an `EnumFilter`, never in the search; it was a `TextField`, error 500 as soon as a value was displayed or sent.
+- `austral:make:admin`: a `datetime` field keeps its time, in the form (`SymfonyField` with `DateTimeType`) and in the list (`d/m/Y H:i`); it was a `DateField`, which set the time to 00:00 each time the form was saved.
+- `austral:make:admin`: `--key` and `--parent` are checked before anything is written (`Austral\MakerBundle\Bridge\Admin\ModuleChecker`); an unknown parent, a key that is not valid or already used made every command of the console fail.
+- `austral:make:entity`: a new entity no longer takes the table of another one with the same short name in another sub-namespace (`Shop\Post`: `app_shop_post`); the names of the other entities do not change.
+- `austral:make:entity`: the next steps remind to change `__toString()`, which returns the identifier.
+- `austral:make:admin`: the attribute `AsAdminModule` gives the class of the entity (`entity`). Without it, admin-bundle does not know the class of the entity of the module (the class of an entity manager of the application is not found), and the `EntityField` of the other forms had no buttons to create and edit the entity.
 - Generated `$id` typed `string`, compatible with the typed properties of the parent class.
 - Same class name everywhere for the master and its translation (`blog_post` → `BlogPost` / `BlogPostTranslate`).
 

@@ -314,6 +314,29 @@ final class EntityContextFactoryTest extends TestCase
   }
 
   /**
+   * testTheTableOfAnotherEntityIsNotUsed
+   * The sub-namespace is added to the names of the entity and of its translation, only when one of them is used.
+   *
+   * @return void
+   */
+  public function testTheTableOfAnotherEntityIsNotUsed(): void
+  {
+    $create = static fn (array $tables): array => array_map(
+      static fn (?ClassBlueprint $blueprint): ?string => $blueprint?->getTableName(),
+      [($context = self::factory()->create('App\Entity\Shop\Post', 'App\Repository\Shop\PostRepository', 'App\Entity\Shop\PostTranslate', 'App\Repository\Shop\PostTranslateRepository', ['translate' => true], [], $tables))->getMaster(), $context->getTranslate()],
+    );
+
+    self::assertSame(['app_post', 'app_post_translate'], $create([]));
+    self::assertSame(['app_post', 'app_post_translate'], $create(['App\Entity\Blog\Page' => 'app_page', 'App\Entity\Shop\Post' => 'app_post']));
+    self::assertSame(['app_shop_post', 'app_shop_post_translate'], $create(['App\Entity\Blog\Post' => 'app_post']));
+    self::assertSame(['app_shop_post', 'app_shop_post_translate'], $create(['App\Entity\Blog\PostTranslate' => 'app_post_translate']));
+
+    $this->expectException(\InvalidArgumentException::class);
+    $this->expectExceptionMessage('The table "app_shop_post" of the entity "App\Entity\Shop\Post" is already the one of "App\Entity\ShopPost"');
+    $create(['App\Entity\Blog\Post' => 'app_post', 'App\Entity\ShopPost' => 'app_shop_post']);
+  }
+
+  /**
    * testAnEntityOfSeveralDomainsHasItsDomains
    * The property domainIds and its accessors are generated: no step is left to the developer.
    *

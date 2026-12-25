@@ -17,6 +17,7 @@ use Austral\MakerBundle\Admin\AdminBlueprintFactory;
 use Austral\MakerBundle\Admin\AdminFieldMapper;
 use Austral\MakerBundle\Admin\AdminTranslations;
 use Austral\MakerBundle\AustralMakerBundle;
+use Austral\MakerBundle\Bridge\Admin\ModuleChecker;
 use Austral\MakerBundle\Capability\CapabilityRegistry;
 use Austral\MakerBundle\Capability\CropperCapability;
 use Austral\MakerBundle\Capability\DomainCapability;
@@ -69,6 +70,7 @@ final class ContainerTest extends TestCase
     AdminFieldMapper::class,
     AdminBlueprintFactory::class,
     AdminTranslations::class,
+    ModuleChecker::class,
     MakeEntity::class,
     MakeAdmin::class,
   ];
@@ -257,6 +259,13 @@ final class ContainerTest extends TestCase
     self::assertInstanceOf(Reference::class, $doctrine);
     self::assertSame('doctrine', (string) $doctrine);
     self::assertSame(ContainerInterface::IGNORE_ON_INVALID_REFERENCE, $doctrine->getInvalidBehavior(), 'Doctrine is optional (@?doctrine).');
+    self::assertEquals($doctrine, $makeEntity->getArgument('$doctrine'));
+
+    self::assertSame(ModuleChecker::class, (string) $makeAdmin->getArgument('$moduleChecker'));
+    $registry = $container->getDefinition(ModuleChecker::class)->getArgument('$registry');
+    self::assertInstanceOf(Reference::class, $registry);
+    self::assertSame('Austral\AdminBundle\Module\ModuleRegistry', (string) $registry);
+    self::assertSame(ContainerInterface::IGNORE_ON_INVALID_REFERENCE, $registry->getInvalidBehavior(), 'admin-bundle is optional.');
   }
 
   /**

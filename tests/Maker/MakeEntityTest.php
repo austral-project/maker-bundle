@@ -21,8 +21,13 @@ use Austral\MakerBundle\Capability\TimestampableCapability;
 use Austral\MakerBundle\Capability\TranslateCapability;
 use Austral\MakerBundle\Entity\EntityContextFactory;
 use Austral\MakerBundle\Maker\MakeEntity;
+use Austral\MakerBundle\Tests\Fixtures\App\Entity\Post;
 use Austral\MakerBundle\Tests\Fixtures\AustralBundles;
+use Austral\MakerBundle\Tests\Fixtures\FakeClassMetadata;
 use Austral\MakerBundle\Tests\Fixtures\MakerKit;
+use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\Persistence\Mapping\ClassMetadataFactory;
+use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -290,6 +295,7 @@ final class MakeEntityTest extends TestCase
     self::assertStringContainsString('Success!', $output);
     self::assertStringContainsString('Add the fields: php bin/console make:entity BlogPost', $output);
     self::assertStringContainsString('Create the migration: php bin/console make:migration', $output);
+    self::assertStringContainsString('Change __toString() of BlogPost', $output);
     self::assertStringNotContainsString('austral:make:admin', $output, 'admin-bundle is not installed.');
   }
 
@@ -351,6 +357,31 @@ final class MakeEntityTest extends TestCase
     self::assertStringContainsString('use App\Repository\Blog\PostRepository;', $this->read('src/Entity/Blog/Post.php'));
     self::assertStringContainsString('use App\Entity\Blog\Post;', $this->read('src/EntityManager/Blog/PostEntityManager.php'));
     self::assertStringContainsString('Add the fields: php bin/console make:entity Blog\PostTranslate', $this->kit->output->fetch());
+  }
+
+  /**
+   * testTheTableOfAnotherEntityIsNotUsed
+   *
+   * @return void
+   */
+  public function testTheTableOfAnotherEntityIsNotUsed(): void
+  {
+    $maker = self::maker(null, $this->doctrine([Post::class => 'app_post']));
+
+    $this->generate(['name' => 'Shop\Post', '--no-fields' => true, '--translate' => true], null, $maker);
+    self::assertStringContainsString("#[ORM\Table(name: 'app_shop_post')]", $this->read('src/Entity/Shop/Post.php'));
+    self::assertStringContainsString("#[ORM\Table(name: 'app_shop_post_translate')]", $this->read('src/Entity/Shop/PostTranslate.php'));
+
+    try
+    {
+      $this->generate(['name' => 'Post', '--no-fields' => true], null, $maker);
+      self::fail('The table is used.');
+    }
+    catch (RuntimeCommandException $exception)
+    {
+      self::assertSame(\sprintf('The table "app_post" of the entity "App\Entity\Post" is already the one of "%s": give another name to the entity.', Post::class), $exception->getMessage());
+    }
+    self::assertFileDoesNotExist($this->kit->path.'/src/Entity/Post.php');
   }
 
   /**
@@ -644,14 +675,39 @@ final class MakeEntityTest extends TestCase
    * maker
    *
    * @param CapabilityRegistry|null $capabilities All the capabilities when null
+   * @param ManagerRegistry|null    $doctrine
    *
    * @return MakeEntity
    */
-  private static function maker(?CapabilityRegistry $capabilities = null): MakeEntity
+  private static function maker(?CapabilityRegistry $capabilities = null, ?ManagerRegistry $doctrine = null): MakeEntity
   {
     $capabilities ??= new CapabilityRegistry([new TimestampableCapability(), new TranslateCapability(), new FileCapability(), new CropperCapability(), new DomainCapability()]);
 
-    return new MakeEntity($capabilities, new EntityContextFactory($capabilities));
+    return new MakeEntity($capabilities, new EntityContextFactory($capabilities), $doctrine);
+  }
+
+  /**
+   * doctrine
+   *
+   * @param array<class-string, string> $tables Entity => name of its table
+   *
+   * @return ManagerRegistry
+   */
+  private function doctrine(array $tables): ManagerRegistry
+  {
+    $metadata = [];
+    foreach ($tables as $class => $table)
+    {
+      $metadata[] = new FakeClassMetadata($class, tableName: $table);
+    }
+    $factory = $this->createStub(ClassMetadataFactory::class);
+    $factory->method('getAllMetadata')->willReturn($metadata);
+    $manager = $this->createStub(ObjectManager::class);
+    $manager->method('getMetadataFactory')->willReturn($factory);
+    $doctrine = $this->createStub(ManagerRegistry::class);
+    $doctrine->method('getManagers')->willReturn(['default' => $manager]);
+
+    return $doctrine;
   }
 
   /**

@@ -16,6 +16,7 @@ namespace Austral\MakerBundle\Maker;
 use Austral\Contracts\Translate\TranslateMasterInterface;
 use Austral\MakerBundle\Admin\AdminBlueprintFactory;
 use Austral\MakerBundle\Admin\AdminTranslations;
+use Austral\MakerBundle\Bridge\Admin\ModuleChecker;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\MakerBundle\ConsoleStyle;
 use Symfony\Bundle\MakerBundle\DependencyBuilder;
@@ -46,11 +47,13 @@ final class MakeAdmin extends AbstractMaker
    *
    * @param AdminBlueprintFactory $blueprintFactory
    * @param AdminTranslations     $translations
+   * @param ModuleChecker         $moduleChecker
    * @param ManagerRegistry|null  $doctrine
    */
   public function __construct(
     private readonly AdminBlueprintFactory $blueprintFactory,
     private readonly AdminTranslations $translations,
+    private readonly ModuleChecker $moduleChecker,
     private readonly ?ManagerRegistry $doctrine = null,
   ) {
   }
@@ -126,7 +129,8 @@ final class MakeAdmin extends AbstractMaker
   /**
    * {@inheritDoc}
    *
-   * @throws RuntimeCommandException when the entity or its entity manager is not found
+   * @throws RuntimeCommandException when the entity or its entity manager is not found, or when the key or the parent of
+   *                                 the module is not valid
    */
   public function generate(InputInterface $input, ConsoleStyle $io, Generator $generator): void
   {
@@ -162,14 +166,24 @@ final class MakeAdmin extends AbstractMaker
     }
     $admin = $generator->createClassNameDetails($relativeName, 'Admin\\', 'Admin');
     $key = $input->getOption('key');
+    $key = \is_string($key) && '' !== $key ? $key : null;
     $parent = $input->getOption('parent');
+    $parent = \is_string($parent) && '' !== trim($parent, '/') ? trim($parent, '/') : null;
+    try
+    {
+      $this->moduleChecker->check($key ?? AdminBlueprintFactory::moduleKey($admin->getFullName()), $parent);
+    }
+    catch (\InvalidArgumentException $exception)
+    {
+      throw new RuntimeCommandException($exception->getMessage(), 0, $exception);
+    }
     $blueprint = $this->blueprintFactory->create(
       $metadata,
       $translateMetadata,
       $admin->getFullName(),
       $entityManager->getFullName(),
-      \is_string($key) && '' !== $key ? $key : null,
-      \is_string($parent) ? $parent : null,
+      $key,
+      $parent,
     );
     $generator->generateClass($admin->getFullName(), MakeEntity::TEMPLATES.'/Admin.tpl.php', ['blueprint' => $blueprint]);
 

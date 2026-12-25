@@ -19,6 +19,7 @@ use Austral\MakerBundle\Capability\CapabilityRegistry;
 use Austral\MakerBundle\Capability\TranslateCapability;
 use Austral\MakerBundle\Entity\EntityContext;
 use Austral\MakerBundle\Entity\EntityContextFactory;
+use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\MakerBundle\ApplicationAwareMakerInterface;
 use Symfony\Bundle\MakerBundle\ConsoleStyle;
 use Symfony\Bundle\MakerBundle\DependencyBuilder;
@@ -65,10 +66,12 @@ final class MakeEntity extends AbstractMaker implements ApplicationAwareMakerInt
    *
    * @param CapabilityRegistry   $capabilities
    * @param EntityContextFactory $contextFactory
+   * @param ManagerRegistry|null $doctrine
    */
   public function __construct(
     private readonly CapabilityRegistry $capabilities,
     private readonly EntityContextFactory $contextFactory,
+    private readonly ?ManagerRegistry $doctrine = null,
   ) {
   }
 
@@ -180,8 +183,8 @@ final class MakeEntity extends AbstractMaker implements ApplicationAwareMakerInt
   /**
    * {@inheritDoc}
    *
-   * @throws RuntimeCommandException when the name is missing, the entity is not in the namespace of the application
-   *                                 or the capabilities are not valid
+   * @throws RuntimeCommandException when the name is missing, the entity is not in the namespace of the application,
+   *                                 the capabilities are not valid or the table is the one of another entity
    */
   public function generate(InputInterface $input, ConsoleStyle $io, Generator $generator): void
   {
@@ -212,7 +215,7 @@ final class MakeEntity extends AbstractMaker implements ApplicationAwareMakerInt
 
     try
     {
-      $context = $this->contextFactory->create($entity->getFullName(), $repository->getFullName(), $translate?->getFullName(), $translateRepository?->getFullName(), $enabled, $options);
+      $context = $this->contextFactory->create($entity->getFullName(), $repository->getFullName(), $translate?->getFullName(), $translateRepository?->getFullName(), $enabled, $options, $this->tables());
     }
     catch (\InvalidArgumentException $exception)
     {
@@ -266,6 +269,29 @@ final class MakeEntity extends AbstractMaker implements ApplicationAwareMakerInt
   }
 
   /**
+   * tables
+   *
+   * @return array<string, string> Entity of the application => name of its table
+   */
+  private function tables(): array
+  {
+    $tables = [];
+    foreach ($this->doctrine?->getManagers() ?? [] as $manager)
+    {
+      foreach ($manager->getMetadataFactory()->getAllMetadata() as $metadata)
+      {
+        // A mapped superclass has no table; getTableName() is a method of the ORM, not of the interface
+        if (!$metadata->getReflectionClass()->isAbstract() && method_exists($metadata, 'getTableName'))
+        {
+          $tables[$metadata->getName()] = (string) $metadata->getTableName();
+        }
+      }
+    }
+
+    return $tables;
+  }
+
+  /**
    * getNextSteps
    *
    * @param EntityContext    $context
@@ -286,6 +312,7 @@ final class MakeEntity extends AbstractMaker implements ApplicationAwareMakerInt
     {
       $steps[] = \sprintf('Create the admin module: <info>php bin/console %s %s</info>', MakeAdmin::getCommandName(), $entity->getRelativeName());
     }
+    $steps[] = \sprintf('Change <info>__toString()</info> of %s: the entity is displayed with its identifier in the lists, the selects and the title of its form.', $entity->getShortName());
     $steps[] = 'Create the migration: <info>php bin/console make:migration</info>';
 
     return $steps;

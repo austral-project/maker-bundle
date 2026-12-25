@@ -81,6 +81,8 @@ Other options:
 
 Without interaction (`--no-interaction`), a capability not given is disabled, and `make:entity` is not run: add the fields afterwards.
 
+The table is `app_<name>`. When another entity has this table (`Blog\Post`, then `Shop\Post`), the sub-namespace is added: `app_shop_post`. If this one is used too, the command stops and nothing is written.
+
 ### `austral:make:admin`
 
 ```bash
@@ -89,10 +91,10 @@ php bin/console austral:make:admin BlogPost
 
 It reads the Doctrine metadata of the entity, and of its translation, and creates `App\Admin\BlogPostAdmin`:
 
-- declared by `#[AsAdminModule(entityManager: BlogPostEntityManager::class)]`: no YAML to write;
-- `configureListMapper()`: a column by string, number, boolean and date field and by many-to-one or one-to-one relation, and the date of update;
-- `configureFilterMapper()`: a search on the string fields of the entity, a filter by boolean field of the entity;
-- `configureFormMapper()`: a form field by field (text, textarea, number, switch, date, time, upload, entity).
+- declared by `#[AsAdminModule(entityManager: BlogPostEntityManager::class, entity: BlogPost::class)]`: no YAML to write;
+- `configureListMapper()`: a column by string, number, boolean, enumeration and date field (with its time for a `datetime`) and by many-to-one or one-to-one relation, and the date of update;
+- `configureFilterMapper()`: a search on the string fields of the entity, a filter by boolean field and by enumeration of the entity;
+- `configureFormMapper()`: a form field by field (text, textarea, number, switch, date, date and time, time, choice for an enumeration, upload, entity).
 
 The fields managed by Austral (`id`, `created`, `updated`, `language`, `master`, `translates`…) are left out. The entity manager `App\EntityManager\<Name>EntityManager` must exist.
 
@@ -110,6 +112,8 @@ Options:
 
 - `--key`: key of the module (from the class name by default: `BlogPost` → `blog-post`);
 - `--parent`: keys of the parent module, joined by `/` (none by default, asked when not given).
+
+Both are checked before anything is written: letters, digits, `_` and `-` only, a parent that is a module of the admin, a key that is not used yet and is not a page of the admin (`login`, `logout`, `me`, `password`, `two-factor`).
 
 ### Example: a translated entity with images
 

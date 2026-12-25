@@ -33,13 +33,26 @@ final class FakeClassMetadata implements ClassMetadata
    * @param array<string, string>                                   $fields       Name of the field => Doctrine type
    * @param array<string, array{target: string|null, single: bool}> $associations Name of the association => target and single valued
    * @param list<string>                                            $identifier   Names of the identifier fields
+   * @param string                                                  $tableName    Name of the table
    */
   public function __construct(
     private readonly string $name,
     private readonly array $fields = [],
     private readonly array $associations = [],
     private readonly array $identifier = ['id'],
+    private readonly string $tableName = '',
   ) {
+  }
+
+  /**
+   * getTableName
+   * A method of the metadata of the ORM, not of the interface.
+   *
+   * @return string
+   */
+  public function getTableName(): string
+  {
+    return $this->tableName;
   }
 
   /**

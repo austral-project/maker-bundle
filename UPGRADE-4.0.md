@@ -150,7 +150,7 @@ php bin/console austral:make:admin BlogPost
 The Admin class is declared by the attribute `AsAdminModule` of admin-bundle, with the entity manager created by `austral:make:entity`:
 
 ```php
-#[AsAdminModule(entityManager: BlogPostEntityManager::class)]
+#[AsAdminModule(entityManager: BlogPostEntityManager::class, entity: BlogPost::class)]
 class BlogPostAdmin extends Admin
 ```
 

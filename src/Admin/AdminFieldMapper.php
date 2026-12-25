@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Austral\MakerBundle\Admin;
 
+use Symfony\Bundle\MakerBundle\Str;
+
 /**
  * Austral Admin Field Mapper.
  *
@@ -24,8 +26,10 @@ namespace Austral\MakerBundle\Admin;
  *   boolean                         SwitchColumn (changed from the list), BooleanFilter, SwitchField
  *   integer, smallint, bigint,
  *   float, smallfloat, decimal      ValueColumn, NumberField
- *   date*, datetime*, datetimetz*   DateColumn, DateField
+ *   date*                           DateColumn, DateField
+ *   datetime*, datetimetz*          DateColumn with the time, SymfonyField (DateTimeType)
  *   time*                           TimeField
+ *   field of an enumeration         ValueColumn, EnumFilter, SelectField
  *   field with an upload attribute  UploadField (entity-file-bundle)
  *   many-to-one, one-to-one         ValueColumn, EntityField
  *
@@ -44,6 +48,8 @@ final class AdminFieldMapper
 
   public const string BOOLEAN_FILTER = 'Austral\FilterBundle\Filter\BooleanFilter';
 
+  public const string ENUM_FILTER = 'Austral\FilterBundle\Filter\EnumFilter';
+
   public const string SEARCH_FILTER = 'Austral\FilterBundle\Filter\SearchFilter';
 
   public const string TEXT_FIELD = 'Austral\FormBundle\Field\TextField';
@@ -58,6 +64,12 @@ final class AdminFieldMapper
 
   public const string TIME_FIELD = 'Austral\FormBundle\Field\TimeField';
 
+  public const string SYMFONY_FIELD = 'Austral\FormBundle\Field\SymfonyField';
+
+  public const string DATE_TIME_TYPE = 'Symfony\Component\Form\Extension\Core\Type\DateTimeType';
+
+  public const string SELECT_FIELD = 'Austral\FormBundle\Field\SelectField';
+
   public const string UPLOAD_FIELD = 'Austral\FormBundle\Field\UploadField';
 
   public const string ENTITY_FIELD = 'Austral\FormBundle\Field\EntityField';
@@ -71,6 +83,13 @@ final class AdminFieldMapper
     'Austral\EntityFileBundle\Attribute\Path',
     'Austral\EntityFileBundle\Attribute\UploadParameters',
   ];
+
+  /**
+   * Doctrine types whose column stores one case of an enumeration.
+   *
+   * @var list<string>
+   */
+  private const array ENUM_TYPES = ['string', 'ascii_string', 'text', 'integer', 'smallint', 'bigint', 'enum'];
 
   /**
    * Fields managed by Austral (traits of the capabilities, associations of a translated entity).
@@ -97,10 +116,11 @@ final class AdminFieldMapper
    * @param string|null $type       Doctrine type of the field
    * @param bool        $translated the field is a field of the translation of the entity
    * @param bool        $upload     the field has an upload attribute of entity-file-bundle
+   * @param string|null $enumClass  FQCN of the enumeration of the field, null when it has none
    *
    * @return AdminField|null Null for an excluded field or a type without column, filter nor field
    */
-  public function mapField(string $name, ?string $type, bool $translated = false, bool $upload = false): ?AdminField
+  public function mapField(string $name, ?string $type, bool $translated = false, bool $upload = false, ?string $enumClass = null): ?AdminField
   {
     if (\in_array($name, self::EXCLUDED, true))
     {
@@ -110,6 +130,11 @@ final class AdminFieldMapper
     if ($upload)
     {
       return new AdminField($name, formField: "UploadField::create({$quoted})", uses: [self::UPLOAD_FIELD]);
+    }
+
+    if (null !== $enumClass)
+    {
+      return \in_array($type, self::ENUM_TYPES, true) ? $this->mapEnum($name, $enumClass, $translated) : null;
     }
 
     return match ($type)
@@ -135,11 +160,18 @@ final class AdminFieldMapper
         formField: "NumberField::create({$quoted})",
         uses: [self::VALUE_COLUMN, self::NUMBER_FIELD],
       ),
-      'date', 'date_immutable', 'datetime', 'datetime_immutable', 'datetimetz', 'datetimetz_immutable' => new AdminField(
+      'date', 'date_immutable' => new AdminField(
         $name,
         column: "new DateColumn({$quoted}, ['date_format' => 'd/m/Y'])",
         formField: "DateField::create({$quoted})",
         uses: [self::DATE_COLUMN, self::DATE_FIELD],
+      ),
+      // DateField has no time: it would be set to 00:00 each time the form is saved
+      'datetime', 'datetime_immutable', 'datetimetz', 'datetimetz_immutable' => new AdminField(
+        $name,
+        column: "new DateColumn({$quoted}, ['date_format' => 'd/m/Y H:i'])",
+        formField: "SymfonyField::create({$quoted}, DateTimeType::class, ['form_options' => ['widget' => 'single_text']])",
+        uses: [self::DATE_COLUMN, self::SYMFONY_FIELD, self::DATE_TIME_TYPE],
       ),
       'time', 'time_immutable' => new AdminField($name, formField: "TimeField::create({$quoted})", uses: [self::TIME_FIELD]),
       default => null,
@@ -163,14 +195,38 @@ final class AdminFieldMapper
     }
     $quoted = var_export($name, true);
     $targetClass = ltrim($targetClass, '\\');
-    $position = strrpos($targetClass, '\\');
-    $targetName = false === $position ? $targetClass : substr($targetClass, $position + 1);
+    $targetName = Str::getShortClassName($targetClass);
 
     return new AdminField(
       $name,
       column: "new ValueColumn({$quoted})",
       formField: "EntityField::create({$quoted}, {$targetName}::class)",
       uses: [self::VALUE_COLUMN, self::ENTITY_FIELD, $targetClass],
+    );
+  }
+
+  /**
+   * mapEnum
+   * A case of an enumeration: its value in the list, its cases in the filter and in the form.
+   *
+   * @param string $name       Name of the field
+   * @param string $enumClass  FQCN of the enumeration
+   * @param bool   $translated the field is a field of the translation of the entity
+   *
+   * @return AdminField
+   */
+  private function mapEnum(string $name, string $enumClass, bool $translated): AdminField
+  {
+    $quoted = var_export($name, true);
+    $enumClass = ltrim($enumClass, '\\');
+    $enumName = Str::getShortClassName($enumClass);
+
+    return new AdminField(
+      $name,
+      column: "new ValueColumn({$quoted})",
+      filter: $translated ? null : "new EnumFilter({$quoted}, ['enum' => {$enumName}::class])",
+      formField: "SelectField::create({$quoted}, [], ['enum' => {$enumName}::class])",
+      uses: [self::VALUE_COLUMN, ...($translated ? [] : [self::ENUM_FILTER]), self::SELECT_FIELD, $enumClass],
     );
   }
 }

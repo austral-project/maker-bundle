@@ -65,12 +65,15 @@ final class AdminBlueprintFactory
     $code = $this->collectCode($this->collectFields($metadata, $translateMetadata), $metadata->hasField('updated'), $entityManagerClass);
     $parent = null !== $parent && '' !== trim($parent, '/') ? trim($parent, '/') : null;
     $moduleKey = $key ?? self::moduleKey($adminClass);
+    $entityClass = $metadata->getName();
+    // An entity with the short name of an imported class (Admin) is written with its full name
+    $isImported = !\in_array(Str::getShortClassName($entityClass), array_map(Str::getShortClassName(...), array_diff($code['uses'], [$entityClass])), true);
 
     return new AdminBlueprint(
-      Str::getShortClassName($metadata->getName()),
-      $this->moduleAttribute($entityManagerClass, $key, $parent),
+      Str::getShortClassName($entityClass),
+      $this->moduleAttribute($entityManagerClass, $isImported ? Str::getShortClassName($entityClass) : "\\{$entityClass}", $key, $parent),
       self::translationKey(null !== $parent ? "{$parent}/{$moduleKey}" : $moduleKey),
-      $code['uses'],
+      $isImported ? [...$code['uses'], $entityClass] : $code['uses'],
       $code['columns'],
       $code['filters'],
       $code['searchProperties'],
@@ -133,7 +136,7 @@ final class AdminBlueprintFactory
         {
           continue;
         }
-        $field = $this->mapper->mapField($name, $classMetadata->getTypeOfField($name), $translated, $this->isUpload($classMetadata, $name));
+        $field = $this->mapper->mapField($name, $classMetadata->getTypeOfField($name), $translated, $this->isUpload($classMetadata, $name), $this->enumClass($classMetadata, $name));
         if (null !== $field)
         {
           $fields[$name] = $field;
@@ -215,14 +218,17 @@ final class AdminBlueprintFactory
 
   /**
    * moduleAttribute
+   * The class of the entity is given: admin-bundle does not find it from an entity manager of the application, and the
+   * EntityField of the other forms needs it to create and edit the entity.
    *
    * @param string      $entityManagerClass FQCN of the entity manager of the entity
+   * @param string      $entity             Name of the class of the entity in the code
    * @param string|null $key                Key of the module, none in the attribute when null
    * @param string|null $parent             Keys of the parent module joined by "/", none when null
    *
    * @return string Code of the attribute AsAdminModule
    */
-  private function moduleAttribute(string $entityManagerClass, ?string $key, ?string $parent): string
+  private function moduleAttribute(string $entityManagerClass, string $entity, ?string $key, ?string $parent): string
   {
     $arguments = [];
     if (null !== $key)
@@ -234,8 +240,30 @@ final class AdminBlueprintFactory
       $arguments[] = 'parent: '.var_export($parent, true);
     }
     $arguments[] = \sprintf('entityManager: %s::class', Str::getShortClassName(ltrim($entityManagerClass, '\\')));
+    $arguments[] = "entity: {$entity}::class";
 
     return \sprintf('#[AsAdminModule(%s)]', implode(', ', $arguments));
+  }
+
+  /**
+   * enumClass
+   * The enumeration is the type of the property, as Doctrine reads it.
+   *
+   * @param ClassMetadata<object> $metadata
+   * @param string                $name     Name of the field
+   *
+   * @return string|null FQCN of the enumeration of the field, null when it has none
+   */
+  private function enumClass(ClassMetadata $metadata, string $name): ?string
+  {
+    $class = $metadata->getReflectionClass();
+    if (!$class->hasProperty($name))
+    {
+      return null;
+    }
+    $type = $class->getProperty($name)->getType();
+
+    return $type instanceof \ReflectionNamedType && is_a($type->getName(), \BackedEnum::class, true) ? $type->getName() : null;
   }
 
   /**

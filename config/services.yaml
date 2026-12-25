@@ -40,11 +40,17 @@ services:
 
   Austral\MakerBundle\Admin\AdminTranslations: ~
 
+  # Without admin-bundle, the registry is null
+  Austral\MakerBundle\Bridge\Admin\ModuleChecker:
+    arguments:
+      $registry: '@?Austral\AdminBundle\Module\ModuleRegistry'
+
   ##### Makers of symfony/maker-bundle (commands austral:make:entity and austral:make:admin)
   Austral\MakerBundle\Maker\MakeEntity:
     arguments:
       $capabilities:   '@Austral\MakerBundle\Capability\CapabilityRegistry'
       $contextFactory: '@Austral\MakerBundle\Entity\EntityContextFactory'
+      $doctrine:       '@?doctrine'
     tags:
       - { name: maker.command }
 
@@ -52,6 +58,7 @@ services:
     arguments:
       $blueprintFactory: '@Austral\MakerBundle\Admin\AdminBlueprintFactory'
       $translations:     '@Austral\MakerBundle\Admin\AdminTranslations'
+      $moduleChecker:    '@Austral\MakerBundle\Bridge\Admin\ModuleChecker'
       $doctrine:         '@?doctrine'
     tags:
       - { name: maker.command }

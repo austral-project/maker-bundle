@@ -11,7 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `austral:make:entity` command, moved from `austral/tools-bundle` and rewritten as a maker of `symfony/maker-bundle` (`Austral\MakerBundle\Maker\MakeEntity`). It creates the entity (`App\Entity\<Name>`), its translation (`<Name>Translate`) when it is translated, its entity manager (`App\EntityManager\<Name>EntityManager`) and its repositories.
 - `austral:make:admin` command (`Austral\MakerBundle\Maker\MakeAdmin`), from the Admin generator of admin-bundle 3.1. It reads the Doctrine metadata of the entity and of its translation, and creates `App\Admin\<Name>Admin` with its list, filters and form.
 - `austral:make:admin` adds the name of the module (`pages.names.<key>.singular` / `.plural`) to `translations/austral.en.yaml` and `translations/austral.fr.yaml`. A missing file is created. A file that cannot be changed safely is left as is, and the YAML to add is shown.
-- Capabilities of the Austral bundles, asked only when their bundle is installed: `timestampable` (entity-bundle), `translate` (entity-translate-bundle), `file` and `cropper` (entity-file-bundle), `domain` (domain-bundle).
+- Capabilities of the Austral bundles, asked only when their bundle is installed: `timestampable` (entity-bundle), `translate` (entity-translate-bundle), `file` and `cropper` (entity-file-bundle), `domain` (domain-bundle), `components` (content-block-bundle: `ComponentsInterface` and `EntityComponentsTrait`, on the translation of a translated entity).
+- `austral:make:admin` adds the editor of the content blocks (`ContentBlockField::create('master')`) to the form of an entity whose class or translation implements `ComponentsInterface`.
 - One negatable option by capability (`--translate` / `--no-translate`…). `domain` has three more options: `--domain-auto-id`, `--domain-for-all` and `--domain-auto-attachement`.
 - Option `--fields` / `--no-fields` of `austral:make:entity`: runs `make:entity` of Symfony on the generated class (on `<Name>Translate` when the entity is translated) to add its fields.
 - Option `--admin` of `austral:make:entity`: runs `austral:make:admin` at the end.
@@ -49,6 +50,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **BREAKING** Options `--all-properties` (`-a`), `--dirname` (`-d`), `--path-file` (`-p`) and `--namespace` of `austral:make:entity`: replaced by one option by capability. The class name gives the sub-namespace (`Blog\Post`).
 - **BREAKING** Skeletons `src/Skeleton/Entity.php`, `EntityManager.php` and `Repository.php` (`##MARKERS##`): replaced by `templates/maker/*.tpl.php`.
 - `src/Resources/config/services.yaml`, `parameters.yaml` and `command.yaml`: replaced by `config/services.yaml`.
-- The content-block (components) and seo (URL, tree of pages) options of 3.1: these bundles are not migrated yet, nothing is generated for them.
+- The seo option of 3.1 (URL, tree of pages): nothing is generated for it.
 
 [Unreleased]: https://github.com/austral-project/maker-bundle/commits/4.x

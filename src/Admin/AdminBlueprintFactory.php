@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Austral\MakerBundle\Admin;
 
+use Austral\MakerBundle\Capability\ComponentsCapability;
 use Doctrine\Persistence\Mapping\ClassMetadata;
 use Symfony\Bundle\MakerBundle\Str;
 use Symfony\Component\String\UnicodeString;
@@ -21,9 +22,10 @@ use Symfony\Component\String\UnicodeString;
  * Austral Admin Blueprint Factory.
  *
  * Reads the Doctrine metadata of an entity (and of its translation) and creates the blueprint of its Admin class:
- * the columns, filters and fields of its fields (AdminFieldMapper), the attribute AsAdminModule and the key of its
- * translations. The key of the module and the key of its translations are computed as admin-bundle does
- * (AsAdminModule::getKey(), ModuleDefinition::getTranslationKey()).
+ * the columns, filters and fields of its fields (AdminFieldMapper), the editor of its content blocks (area "master")
+ * when it or its translation has some, the attribute AsAdminModule and the key of its translations. The key of the
+ * module and the key of its translations are computed as admin-bundle does (AsAdminModule::getKey(),
+ * ModuleDefinition::getTranslationKey()).
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -38,6 +40,8 @@ final class AdminBlueprintFactory
   public const string FILTER_EVENT = 'Austral\AdminBundle\Event\FilterAdminEvent';
 
   public const string FORM_EVENT = 'Austral\AdminBundle\Event\FormAdminEvent';
+
+  public const string CONTENT_BLOCK_FIELD = 'Austral\ContentBlockBundle\Bridge\Admin\Form\ContentBlockField';
 
   /**
    * AdminBlueprintFactory constructor
@@ -63,6 +67,11 @@ final class AdminBlueprintFactory
   public function create(ClassMetadata $metadata, ?ClassMetadata $translateMetadata, string $adminClass, string $entityManagerClass, ?string $key = null, ?string $parent = null): AdminBlueprint
   {
     $code = $this->collectCode($this->collectFields($metadata, $translateMetadata), $metadata->hasField('updated'), $entityManagerClass);
+    if ($this->hasComponents($metadata, $translateMetadata))
+    {
+      $code['formFields'][] = "ContentBlockField::create('master')";
+      $code['uses'][] = self::CONTENT_BLOCK_FIELD;
+    }
     $parent = null !== $parent && '' !== trim($parent, '/') ? trim($parent, '/') : null;
     $moduleKey = $key ?? self::moduleKey($adminClass);
     $entityClass = $metadata->getName();
@@ -243,6 +252,27 @@ final class AdminBlueprintFactory
     $arguments[] = "entity: {$entity}::class";
 
     return \sprintf('#[AsAdminModule(%s)]', implode(', ', $arguments));
+  }
+
+  /**
+   * hasComponents
+   *
+   * @param ClassMetadata<object>      $metadata          Metadata of the entity
+   * @param ClassMetadata<object>|null $translateMetadata Metadata of its translation
+   *
+   * @return bool The entity or its translation has content blocks (ComponentsInterface of content-block-bundle)
+   */
+  private function hasComponents(ClassMetadata $metadata, ?ClassMetadata $translateMetadata): bool
+  {
+    foreach ([$metadata, $translateMetadata] as $classMetadata)
+    {
+      if (null !== $classMetadata && is_a($classMetadata->getName(), ComponentsCapability::INTERFACE, true))
+      {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   /**

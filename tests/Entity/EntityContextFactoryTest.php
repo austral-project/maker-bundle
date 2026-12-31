@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Austral\MakerBundle\Tests\Entity;
 
 use Austral\MakerBundle\Capability\CapabilityRegistry;
+use Austral\MakerBundle\Capability\ComponentsCapability;
 use Austral\MakerBundle\Capability\CropperCapability;
 use Austral\MakerBundle\Capability\DomainCapability;
 use Austral\MakerBundle\Capability\FileCapability;
@@ -436,7 +437,7 @@ final class EntityContextFactoryTest extends TestCase
   public function testACapabilityNotInstalledIsRefused(): void
   {
     $this->expectException(\InvalidArgumentException::class);
-    $this->expectExceptionMessage('The capability "seo" is not installed (installed: "timestampable", "translate", "file", "cropper", "domain").');
+    $this->expectExceptionMessage('The capability "seo" is not installed (installed: "timestampable", "translate", "file", "cropper", "domain", "components").');
 
     self::create(['seo' => true]);
   }
@@ -497,7 +498,7 @@ final class EntityContextFactoryTest extends TestCase
    */
   private static function registry(): CapabilityRegistry
   {
-    return new CapabilityRegistry([new TimestampableCapability(), new TranslateCapability(), new FileCapability(), new CropperCapability(), new DomainCapability()]);
+    return new CapabilityRegistry([new TimestampableCapability(), new TranslateCapability(), new FileCapability(), new CropperCapability(), new DomainCapability(), new ComponentsCapability()]);
   }
 
   /**

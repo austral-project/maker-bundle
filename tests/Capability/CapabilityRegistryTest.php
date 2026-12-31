@@ -15,6 +15,7 @@ namespace Austral\MakerBundle\Tests\Capability;
 
 use Austral\MakerBundle\Capability\CapabilityInterface;
 use Austral\MakerBundle\Capability\CapabilityRegistry;
+use Austral\MakerBundle\Capability\ComponentsCapability;
 use Austral\MakerBundle\Capability\CropperCapability;
 use Austral\MakerBundle\Capability\DomainCapability;
 use Austral\MakerBundle\Capability\FileCapability;
@@ -221,9 +222,9 @@ final class CapabilityRegistryTest extends TestCase
   public function testTheCapabilitiesOfTheInstalledAustralBundles(): void
   {
     AustralBundles::load();
-    $registry = new CapabilityRegistry([new TimestampableCapability(), new TranslateCapability(), new FileCapability(), new CropperCapability(), new DomainCapability()]);
+    $registry = new CapabilityRegistry([new TimestampableCapability(), new TranslateCapability(), new FileCapability(), new CropperCapability(), new DomainCapability(), new ComponentsCapability()]);
 
-    self::assertSame(['timestampable', 'translate', 'file', 'cropper', 'domain'], array_keys($registry->all()));
+    self::assertSame(['timestampable', 'translate', 'file', 'cropper', 'domain', 'components'], array_keys($registry->all()));
 
     $this->expectException(\InvalidArgumentException::class);
     $this->expectExceptionMessage('The capability "cropper" needs the capability "file": add the option --file.');

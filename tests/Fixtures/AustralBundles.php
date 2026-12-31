@@ -16,18 +16,18 @@ namespace Austral\MakerBundle\Tests\Fixtures;
 /**
  * The Austral bundles of the capabilities, "installed" for a test.
  *
- * The bundles of the capabilities (entity-bundle, entity-translate-bundle, entity-file-bundle, domain-bundle) are not
- * dependencies of maker-bundle: a capability is available when its classes exist. load() declares empty classes and
- * traits with their names (stubs/), so all the capabilities are available in the process. Once loaded, they cannot
- * be removed: a test of a missing bundle runs in a separate process. The traits are in "*.php.stub" files: never used
- * by a class, they are not analysed by PHPStan nor PHP-CS-Fixer.
+ * The bundles of the capabilities (entity-bundle, entity-translate-bundle, entity-file-bundle, domain-bundle,
+ * content-block-bundle) are not dependencies of maker-bundle: a capability is available when its classes exist. load()
+ * declares empty classes, interfaces and traits with their names (stubs/), so all the capabilities are available in
+ * the process. Once loaded, they cannot be removed: a test of a missing bundle runs in a separate process. The traits
+ * are in "*.php.stub" files: never used by a class, they are not analysed by PHPStan nor PHP-CS-Fixer.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
 final class AustralBundles
 {
   /**
-   * Classes and traits of the bundles read by the capabilities and by austral:make:admin.
+   * Classes, interfaces and traits of the bundles read by the capabilities and by austral:make:admin.
    *
    * @var list<string>
    */
@@ -44,6 +44,8 @@ final class AustralBundles
     'Austral\EntityFileBundle\Attribute\UploadParameters',
     'Austral\DomainBundle\Attribute\DomainFilter',
     'Austral\DomainBundle\Entity\Traits\FilterByDomainTrait',
+    'Austral\ContentBlockBundle\Entity\Interfaces\ComponentsInterface',
+    'Austral\ContentBlockBundle\Entity\Traits\EntityComponentsTrait',
   ];
 
   /**
@@ -56,7 +58,7 @@ final class AustralBundles
   {
     foreach (self::CLASSES as $class)
     {
-      if (class_exists($class) || trait_exists($class))
+      if (class_exists($class) || interface_exists($class) || trait_exists($class))
       {
         continue;
       }

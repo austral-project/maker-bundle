@@ -15,6 +15,7 @@ namespace Austral\MakerBundle\Tests\Capability;
 
 use Austral\MakerBundle\Capability\CapabilityInterface;
 use Austral\MakerBundle\Capability\CapabilityRegistry;
+use Austral\MakerBundle\Capability\ComponentsCapability;
 use Austral\MakerBundle\Capability\CropperCapability;
 use Austral\MakerBundle\Capability\DomainCapability;
 use Austral\MakerBundle\Capability\FileCapability;
@@ -38,6 +39,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(FileCapability::class)]
 #[CoversClass(CropperCapability::class)]
 #[CoversClass(DomainCapability::class)]
+#[CoversClass(ComponentsCapability::class)]
 #[CoversClass(CapabilityRegistry::class)]
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
@@ -55,6 +57,7 @@ final class CapabilitiesNotInstalledTest extends TestCase
     yield 'file' => [FileCapability::class, [FileCapability::TRAIT]];
     yield 'cropper' => [CropperCapability::class, [CropperCapability::TRAIT]];
     yield 'domain' => [DomainCapability::class, [DomainCapability::ATTRIBUTE, DomainCapability::TRAIT]];
+    yield 'components' => [ComponentsCapability::class, [ComponentsCapability::INTERFACE, ComponentsCapability::TRAIT]];
   }
 
   /**
@@ -70,7 +73,7 @@ final class CapabilitiesNotInstalledTest extends TestCase
   {
     foreach ($classes as $bundleClass)
     {
-      if (class_exists($bundleClass) || trait_exists($bundleClass))
+      if (class_exists($bundleClass) || interface_exists($bundleClass) || trait_exists($bundleClass))
       {
         self::markTestSkipped(\sprintf('The bundle of "%s" is installed.', $bundleClass));
       }
@@ -92,7 +95,7 @@ final class CapabilitiesNotInstalledTest extends TestCase
     {
       self::markTestSkipped('entity-file-bundle is installed.');
     }
-    $registry = new CapabilityRegistry([new TimestampableCapability(), new TranslateCapability(), new FileCapability(), new CropperCapability(), new DomainCapability()]);
+    $registry = new CapabilityRegistry([new TimestampableCapability(), new TranslateCapability(), new FileCapability(), new CropperCapability(), new DomainCapability(), new ComponentsCapability()]);
 
     self::assertSame([], $registry->all());
 

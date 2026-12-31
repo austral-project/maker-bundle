@@ -21,7 +21,9 @@ use Austral\MakerBundle\Tests\Fixtures\App\Entity\Article;
 use Austral\MakerBundle\Tests\Fixtures\App\Entity\ArticleTranslate;
 use Austral\MakerBundle\Tests\Fixtures\App\Entity\Category;
 use Austral\MakerBundle\Tests\Fixtures\App\Entity\Level;
+use Austral\MakerBundle\Tests\Fixtures\App\Entity\Page;
 use Austral\MakerBundle\Tests\Fixtures\App\Entity\Post;
+use Austral\MakerBundle\Tests\Fixtures\AustralBundles;
 use Austral\MakerBundle\Tests\Fixtures\FakeClassMetadata;
 use Austral\MakerBundle\Tests\Fixtures\MakerKit;
 use Doctrine\Persistence\Mapping\ClassMetadata;
@@ -283,6 +285,59 @@ final class AdminBlueprintFactoryTest extends TestCase
     self::assertStringContainsString("    // Add the columns of the list: \$event->getMapper()->add(new ValueColumn('name'));\n", $code);
     self::assertStringContainsString("    // Add the filters: \$event->getMapper()->filter()->add(new SearchFilter('search', ['properties' => ['name']]));\n", $code);
     self::assertStringContainsString("    // Add the fields of the form: \$event->getMapper()->addFieldset('generalInformation', 'fieldset.generalInformation')->add(TextField::create('name'));\n", $code);
+  }
+
+  /**
+   * testTheEditorOfTheBlocksOfAnEntityWithContentBlocks
+   * The editor of the area "master" (ContentBlockField of content-block-bundle) is added after the fields; the date of
+   * update of the blocks is not a field of the form.
+   *
+   * @return void
+   */
+  public function testTheEditorOfTheBlocksOfAnEntityWithContentBlocks(): void
+  {
+    AustralBundles::load();
+    $metadata = new FakeClassMetadata(Page::class, ['id' => 'string', 'title' => 'string', 'componentsUpdated' => 'datetime']);
+
+    $blueprint = self::factory()->create($metadata, null, 'App\Admin\PageAdmin', 'App\EntityManager\PageEntityManager');
+
+    self::assertSame(["TextField::create('title')", "ContentBlockField::create('master')"], $blueprint->formFields);
+    self::assertSame(["new ValueColumn('title')"], $blueprint->columns);
+    self::assertContains('Austral\ContentBlockBundle\Bridge\Admin\Form\ContentBlockField', $blueprint->uses);
+
+    $code = MakerKit::render('Admin.tpl.php', ['namespace' => 'App\Admin', 'class_name' => 'PageAdmin', 'blueprint' => $blueprint]);
+    MakerKit::assertValidPhp($code);
+    self::assertStringContainsString("      ->add(ContentBlockField::create('master'));\n", $code);
+  }
+
+  /**
+   * testTheBlocksOfATranslationAreEdited
+   *
+   * @return void
+   */
+  public function testTheBlocksOfATranslationAreEdited(): void
+  {
+    AustralBundles::load();
+    $metadata = new FakeClassMetadata(Article::class, ['id' => 'string']);
+    $translateMetadata = new FakeClassMetadata(Page::class, ['id' => 'string', 'title' => 'string']);
+
+    $blueprint = self::factory()->create($metadata, $translateMetadata, 'App\Admin\ArticleAdmin', 'App\EntityManager\ArticleEntityManager');
+
+    self::assertSame(["TextField::create('title')", "ContentBlockField::create('master')"], $blueprint->formFields);
+  }
+
+  /**
+   * testAnEntityWithoutContentBlocksHasNoEditor
+   *
+   * @return void
+   */
+  public function testAnEntityWithoutContentBlocksHasNoEditor(): void
+  {
+    AustralBundles::load();
+
+    $blueprint = self::factory()->create(self::postMetadata(), null, 'App\Admin\PostAdmin', 'App\EntityManager\PostEntityManager');
+
+    self::assertNotContains('Austral\ContentBlockBundle\Bridge\Admin\Form\ContentBlockField', $blueprint->uses);
   }
 
   /**

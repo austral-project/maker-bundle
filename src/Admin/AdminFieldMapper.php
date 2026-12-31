@@ -107,6 +107,7 @@ final class AdminFieldMapper
     'domainId',
     'cropperData',
     'position',
+    'componentsUpdated',
   ];
 
   /**

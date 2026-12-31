@@ -19,6 +19,7 @@ use Austral\MakerBundle\Admin\AdminTranslations;
 use Austral\MakerBundle\AustralMakerBundle;
 use Austral\MakerBundle\Bridge\Admin\ModuleChecker;
 use Austral\MakerBundle\Capability\CapabilityRegistry;
+use Austral\MakerBundle\Capability\ComponentsCapability;
 use Austral\MakerBundle\Capability\CropperCapability;
 use Austral\MakerBundle\Capability\DomainCapability;
 use Austral\MakerBundle\Capability\FileCapability;
@@ -65,6 +66,7 @@ final class ContainerTest extends TestCase
     FileCapability::class,
     CropperCapability::class,
     DomainCapability::class,
+    ComponentsCapability::class,
     CapabilityRegistry::class,
     EntityContextFactory::class,
     AdminFieldMapper::class,
@@ -86,6 +88,7 @@ final class ContainerTest extends TestCase
     FileCapability::class => 300,
     CropperCapability::class => 200,
     DomainCapability::class => 100,
+    ComponentsCapability::class => 50,
   ];
 
   /**
@@ -293,7 +296,7 @@ final class ContainerTest extends TestCase
     $registry = self::compiledContainer(false)->get(CapabilityRegistry::class);
 
     self::assertInstanceOf(CapabilityRegistry::class, $registry);
-    self::assertSame(['timestampable', 'translate', 'file', 'cropper', 'domain'], array_keys($registry->all()));
+    self::assertSame(['timestampable', 'translate', 'file', 'cropper', 'domain', 'components'], array_keys($registry->all()));
   }
 
   /**

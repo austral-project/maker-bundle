@@ -57,7 +57,7 @@ php bin/console austral:make:entity Post -a --dirname=Blog
 After:
 
 ```bash
-php bin/console austral:make:entity 'Blog\Post' --timestampable --translate --file --cropper --domain
+php bin/console austral:make:entity 'Blog\Post' --timestampable --translate --file --cropper --domain --components
 ```
 
 | Capability | Option | Bundle needed |
@@ -67,10 +67,15 @@ php bin/console austral:make:entity 'Blog\Post' --timestampable --translate --fi
 | Files | `--file` | austral/entity-file-bundle |
 | Cropped images (needs `--file`) | `--cropper` | austral/entity-file-bundle |
 | Filter by domain | `--domain`, `--domain-auto-id`, `--domain-for-all`, `--domain-auto-attachement` | austral/domain-bundle |
+| Content blocks | `--components` | austral/content-block-bundle |
 
 Each option has a negative form (`--no-translate`…). A capability whose bundle is not installed is not proposed. Without interaction, a capability not given is disabled.
 
-The content-block (components) and seo (URL, tree of pages) questions of 3.1 are removed: nothing is generated for them in 4.0.
+The content blocks of 3.1 (`ComponentsInterface` of entity-bundle and `EntityTranslateMasterComponentsTrait`) are `--components`: the entity gets `Austral\ContentBlockBundle\Entity\Interfaces\ComponentsInterface` and `EntityComponentsTrait`. A translated entity gets them on its translation: the blocks are by language, and the entity renders the blocks of its current translation. The seo question of 3.1 (URL, tree of pages) is removed: nothing is generated for it in 4.0.
+
+### Services
+
+The services are defined explicitly (no autowiring, no autoconfiguration); their ids are the class names, private. The bundle has no public alias: the makers are run from the console (`bin/console austral:make:entity`, `austral:make:admin`).
 
 ### Skeletons replaced by templates
 

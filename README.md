@@ -18,7 +18,7 @@ These generators come from `tools-bundle` and `admin-bundle` in Austral 3.1. Mov
 - Symfony 7.4
 - symfony/maker-bundle 1.66 or higher
 - austral/entity-bundle, for the generated entities
-- Optional, each one enables a capability of `austral:make:entity`: austral/entity-translate-bundle, austral/entity-file-bundle, austral/domain-bundle
+- Optional, each one enables a capability of `austral:make:entity`: austral/entity-translate-bundle, austral/entity-file-bundle, austral/domain-bundle, austral/content-block-bundle
 - For `austral:make:admin`: austral/admin-bundle, austral/list-bundle, austral/filter-bundle, austral/form-bundle and Doctrine ORM
 
 ## Installation
@@ -65,6 +65,7 @@ The capabilities are asked one by one. Only the capabilities of the installed bu
 | `--file` | entity-file-bundle | `FileInterface`, `EntityFileTrait` |
 | `--cropper` (needs `--file`) | entity-file-bundle | `CropperInterface`, `EntityFileCropperTrait` (on the translation when the entity is translated) |
 | `--domain` | domain-bundle | attribute `#[DomainFilter]`, `FilterByDomainInterface`, `FilterByDomainTrait` |
+| `--components` | content-block-bundle | `ComponentsInterface`, `EntityComponentsTrait` (on the translation when the entity is translated: blocks by language) |
 
 The options of `--domain` are the arguments of `#[DomainFilter]`:
 
@@ -94,7 +95,7 @@ It reads the Doctrine metadata of the entity, and of its translation, and create
 - declared by `#[AsAdminModule(entityManager: BlogPostEntityManager::class, entity: BlogPost::class)]`: no YAML to write;
 - `configureListMapper()`: a column by string, number, boolean, enumeration and date field (with its time for a `datetime`) and by many-to-one or one-to-one relation, and the date of update;
 - `configureFilterMapper()`: a search on the string fields of the entity, a filter by boolean field and by enumeration of the entity;
-- `configureFormMapper()`: a form field by field (text, textarea, number, switch, date, date and time, time, choice for an enumeration, upload, entity).
+- `configureFormMapper()`: a form field by field (text, textarea, number, switch, date, date and time, time, choice for an enumeration, upload, entity), and the editor of the content blocks (`ContentBlockField::create('master')`) when the entity or its translation implements `ComponentsInterface`.
 
 The fields managed by Austral (`id`, `created`, `updated`, `language`, `master`, `translates`…) are left out. The entity manager `App\EntityManager\<Name>EntityManager` must exist.
 

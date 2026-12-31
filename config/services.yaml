@@ -23,6 +23,10 @@ services:
     tags:
       - { name: austral_maker.capability, priority: 100 }
 
+  Austral\MakerBundle\Capability\ComponentsCapability:
+    tags:
+      - { name: austral_maker.capability, priority: 50 }
+
   Austral\MakerBundle\Capability\CapabilityRegistry:
     arguments:
       $capabilities: !tagged_iterator austral_maker.capability

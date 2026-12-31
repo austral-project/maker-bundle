@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Austral\MakerBundle\Tests\Maker;
 
 use Austral\MakerBundle\Capability\CapabilityRegistry;
+use Austral\MakerBundle\Capability\ComponentsCapability;
 use Austral\MakerBundle\Capability\CropperCapability;
 use Austral\MakerBundle\Capability\DomainCapability;
 use Austral\MakerBundle\Capability\FileCapability;
@@ -100,7 +101,7 @@ final class MakeEntityTest extends TestCase
 
     self::assertSame(['name'], array_keys($definition->getArguments()));
     self::assertFalse($definition->getArgument('name')->isRequired(), 'Asked by symfony/maker-bundle.');
-    foreach (['fields', 'timestampable', 'translate', 'file', 'cropper', 'domain', 'domain-auto-id', 'domain-for-all', 'domain-auto-attachement'] as $option)
+    foreach (['fields', 'timestampable', 'translate', 'file', 'cropper', 'domain', 'domain-auto-id', 'domain-for-all', 'domain-auto-attachement', 'components'] as $option)
     {
       self::assertTrue($definition->getOption($option)->isNegatable(), $option);
     }
@@ -171,8 +172,8 @@ final class MakeEntityTest extends TestCase
   public function testTheCapabilitiesAreAsked(): void
   {
     $maker = self::maker();
-    // timestampable, translate, file, cropper, domain, domain-auto-id, domain-for-all, domain-auto-attachement
-    $input = self::input($maker, [], "yes\nno\nyes\nyes\nyes\nno\nyes\nno\n");
+    // timestampable, translate, file, cropper, domain, domain-auto-id, domain-for-all, domain-auto-attachement, components
+    $input = self::input($maker, [], "yes\nno\nyes\nyes\nyes\nno\nyes\nno\nyes\n");
 
     $maker->interact($input, $this->kit->io($input), self::command($maker));
 
@@ -184,6 +185,7 @@ final class MakeEntityTest extends TestCase
     self::assertFalse($input->getOption('domain-auto-id'));
     self::assertTrue($input->getOption('domain-for-all'));
     self::assertFalse($input->getOption('domain-auto-attachement'));
+    self::assertTrue($input->getOption('components'));
     $output = $this->kit->output->fetch();
     self::assertStringContainsString('Are the images of the entity cropped', $output);
     self::assertStringContainsString('Can the entity belong to all the domains', $output);
@@ -198,8 +200,8 @@ final class MakeEntityTest extends TestCase
   public function testTheCropperIsNotAskedWithoutTheFiles(): void
   {
     $maker = self::maker();
-    // translate, domain
-    $input = self::input($maker, ['--timestampable' => true, '--no-file' => true, '--domain-auto-id' => true, '--domain-for-all' => false], "no\nno\n");
+    // translate, domain, components
+    $input = self::input($maker, ['--timestampable' => true, '--no-file' => true, '--domain-auto-id' => true, '--domain-for-all' => false], "no\nno\nno\n");
 
     $maker->interact($input, $this->kit->io($input), self::command($maker));
 
@@ -306,7 +308,7 @@ final class MakeEntityTest extends TestCase
    */
   public function testATranslatedEntityWithAllTheCapabilities(): void
   {
-    $this->generate(['name' => 'blog post', '--no-fields' => true, '--timestampable' => true, '--translate' => true, '--file' => true, '--cropper' => true, '--domain' => true, '--no-domain-auto-id' => true, '--no-domain-for-all' => true]);
+    $this->generate(['name' => 'blog post', '--no-fields' => true, '--timestampable' => true, '--translate' => true, '--file' => true, '--cropper' => true, '--domain' => true, '--no-domain-auto-id' => true, '--no-domain-for-all' => true, '--components' => true]);
 
     self::assertSame([
       'src/Entity/BlogPost.php',
@@ -327,12 +329,16 @@ final class MakeEntityTest extends TestCase
     $translate = $this->read('src/Entity/BlogPostTranslate.php');
     self::assertStringContainsString("#[ORM\Table(name: 'app_blog_post_translate')]", $translate);
     self::assertStringContainsString('#[ORM\Entity(repositoryClass: BlogPostTranslateRepository::class)]', $translate);
-    self::assertStringContainsString('class BlogPostTranslate extends Entity implements EntityInterface, TranslateChildInterface, CropperInterface', $translate);
+    self::assertStringContainsString('class BlogPostTranslate extends Entity implements EntityInterface, TranslateChildInterface, CropperInterface, ComponentsInterface', $translate);
+    self::assertStringContainsString('  use EntityComponentsTrait;', $translate);
+    self::assertStringContainsString('use Austral\\ContentBlockBundle\\Entity\\Interfaces\\ComponentsInterface;', $translate);
+    self::assertStringNotContainsString('ComponentsInterface', $entity, 'The blocks are by language, on the translation.');
     self::assertStringContainsString('class BlogPostTranslateRepository extends EntityRepository', $this->read('src/Repository/BlogPostTranslateRepository.php'));
 
     $output = $this->kit->output->fetch();
     self::assertStringContainsString('Add the translated fields to BlogPostTranslate and the other ones to BlogPost.', $output);
     self::assertStringContainsString('Add the attributes of the file fields', $output);
+    self::assertStringContainsString('The blocks of BlogPostTranslate are edited in the area "master"', $output);
     self::assertStringNotContainsString('several domains', $output, 'The methods of the domains are generated.');
     self::assertStringContainsString('Add the fields: php bin/console make:entity BlogPostTranslate', $output, 'The fields are added to the translation.');
   }
@@ -681,7 +687,7 @@ final class MakeEntityTest extends TestCase
    */
   private static function maker(?CapabilityRegistry $capabilities = null, ?ManagerRegistry $doctrine = null): MakeEntity
   {
-    $capabilities ??= new CapabilityRegistry([new TimestampableCapability(), new TranslateCapability(), new FileCapability(), new CropperCapability(), new DomainCapability()]);
+    $capabilities ??= new CapabilityRegistry([new TimestampableCapability(), new TranslateCapability(), new FileCapability(), new CropperCapability(), new DomainCapability(), new ComponentsCapability()]);
 
     return new MakeEntity($capabilities, new EntityContextFactory($capabilities), $doctrine);
   }

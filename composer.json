@@ -47,6 +47,7 @@
         "austral/entity-translate-bundle": "To generate translated entities (capability translate)",
         "austral/entity-file-bundle": "To generate entities with files and cropped images (capabilities file and cropper)",
         "austral/domain-bundle": "To generate entities filtered by domain (capability domain)",
+        "austral/content-block-bundle": "To generate entities with content blocks (capability components) and their editor in the admin module",
         "austral/admin-bundle": "To generate admin modules (austral:make:admin), with austral/list-bundle, austral/filter-bundle and austral/form-bundle"
     },
     "autoload": {
